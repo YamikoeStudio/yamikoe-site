@@ -3,19 +3,22 @@
 
     var client;
     var currentUser;
-    var requestedFriendsAfterAuth = false;
+    var requestedProfileSectionAfterAuth = null;
     var overview = [];
     var activeFriend = null;
     var activePublicProfile = null;
     var pendingShare = null;
     var catalogQuery = '';
     var catalogOffset = 0;
-    var catalogPageSize = 50;
+    var catalogPageSize = 20;
     var heartbeatTimer = null;
     var overviewTimer = null;
     var messageTimer = null;
     var loadingMessages = false;
     var lastMessageId = null;
+    var searchTimer = null;
+    var pendingImage = null;
+    var pendingImageUrl = null;
 
     function element(id) {
         return document.getElementById(id);
@@ -35,11 +38,12 @@
     }
 
     function selectProfileSection(section) {
-        if (section !== 'overview' && section !== 'friends') return;
+        if (section !== 'overview' && section !== 'quests' &&
+            section !== 'achievements' && section !== 'friends') return;
         var target = element('profile-section-' + section);
         if (!target) return;
 
-        ['overview', 'friends'].forEach(function (name) {
+        ['overview', 'quests', 'achievements', 'friends'].forEach(function (name) {
             var isActive = name === section;
             element('profile-section-' + name).style.display = isActive ? 'block' : 'none';
             var button = document.querySelector('[data-profile-section="' + name + '"]');
@@ -54,7 +58,7 @@
     function openProfileSection(section) {
         currentUser = window.YamikoeSupabase.getCurrentUser();
         if (!currentUser) {
-            requestedFriendsAfterAuth = section === 'friends';
+            requestedProfileSectionAfterAuth = section;
             window.openAuthModal('login');
             return;
         }
@@ -154,7 +158,7 @@
             } else if (relation && relation.status === 'pending') {
                 actions.push({ text: 'Принять', name: 'accept-request' }, { text: 'Отклонить', name: 'reject-request' });
             } else {
-                actions.push({ text: 'Добавить', name: 'send-request' });
+                actions.push({ text: 'Добавить в друзья', name: 'send-request' });
             }
             container.appendChild(makeUserRow(user, relation, actions));
         });
@@ -176,6 +180,11 @@
         var presence = element('social-profile-presence');
         presence.textContent = presenceLabel(profile.is_online);
         presence.classList.toggle('is-online', !!profile.is_online);
+        var badge = element('social-profile-badge');
+        badge.textContent = profile.equipped_badge_title
+            ? 'Достижение: ' + profile.equipped_badge_title
+            : '';
+        badge.style.display = badge.textContent ? 'inline-flex' : 'none';
         element('social-profile-bio').textContent = profile.bio || 'Пользователь не добавил описание.';
 
         var banner = element('social-profile-banner-image');
@@ -203,8 +212,11 @@
         }
 
         element('social-chat-empty').style.display = 'none';
+        element('social-search-panel').style.display = 'none';
+        element('social-chat-panel').style.display = 'flex';
         element('social-chat-active').style.display = 'none';
         element('social-profile-view').style.display = 'block';
+        setChatLayoutOpen(true);
     }
 
     async function openPublicProfile(userId) {
@@ -221,7 +233,9 @@
         if (activeFriend) {
             element('social-chat-active').style.display = 'flex';
         } else {
-            element('social-chat-empty').style.display = 'flex';
+            element('social-chat-panel').style.display = 'none';
+            element('social-search-panel').style.display = 'block';
+            setChatLayoutOpen(false);
         }
     }
 
@@ -239,6 +253,7 @@
             noRequests.textContent = 'Нет заявок.';
             requests.appendChild(noRequests);
         }
+
         incoming.concat(outgoing).forEach(function (item) {
             var actions = item.is_requester
                 ? [{ text: 'Профиль', name: 'open-profile' }, { text: 'Отменить', name: 'reject-request' }]
@@ -254,14 +269,27 @@
             friends.appendChild(noFriends);
         }
         accepted.forEach(function (item) {
-            var row = makeUserRow(item, item, [
-                { text: 'Профиль', name: 'open-profile' },
-                { text: activeFriend && activeFriend.user_id === item.user_id ? 'Открыт' : 'Чат', name: 'open-chat' }
-            ]);
+            var row = makeUserRow(item, item, []);
             row.classList.add('social-friend-row');
             row.classList.toggle('is-active', !!activeFriend && activeFriend.user_id === item.user_id);
+            var preview = document.createElement('span');
+            preview.className = 'social-last-message';
+            preview.textContent = item.last_message_preview || 'Начните переписку';
+            var unread = Number(item.unread_count) || 0;
+            if (unread > 0) {
+                var unreadBadge = document.createElement('span');
+                unreadBadge.className = 'social-unread-count';
+                unreadBadge.textContent = unread > 99 ? '99+' : String(unread);
+                row.appendChild(unreadBadge);
+            }
+            row.querySelector('.social-user-info').appendChild(preview);
             friends.appendChild(row);
         });
+    }
+
+    function setChatLayoutOpen(isOpen) {
+        element('friends-content').classList.toggle('is-chat-open', !!isOpen);
+        document.body.classList.toggle('social-chat-open', !!isOpen);
     }
 
     async function refreshOverview() {
@@ -295,10 +323,13 @@
     function closeChat() {
         activeFriend = null;
         activePublicProfile = null;
+        setChatLayoutOpen(false);
         lastMessageId = null;
         element('social-chat-active').style.display = 'none';
         element('social-profile-view').style.display = 'none';
         element('social-chat-empty').style.display = 'flex';
+        element('social-chat-panel').style.display = 'none';
+        element('social-search-panel').style.display = 'block';
         if (messageTimer) window.clearInterval(messageTimer);
         messageTimer = null;
         renderOverview();
@@ -311,14 +342,18 @@
         if (!friend) return;
         activeFriend = friend;
         activePublicProfile = null;
+        setChatLayoutOpen(true);
         lastMessageId = null;
         element('social-profile-view').style.display = 'none';
+        element('social-search-panel').style.display = 'none';
+        element('social-chat-panel').style.display = 'flex';
         element('social-chat-empty').style.display = 'none';
         element('social-chat-active').style.display = 'flex';
         element('social-messages').replaceChildren();
         updateChatHeader();
         updateSharePreview();
         renderOverview();
+        renderCachedMessages(currentUser.id, friend.user_id);
         try {
             await loadMessages();
         } catch (error) {
@@ -373,6 +408,8 @@
         var list = element('social-messages');
         var bubble = document.createElement('article');
         bubble.className = 'social-message' + (message.sender_id === currentUser.id ? ' is-mine' : '');
+        if (message.optimistic) bubble.classList.add('is-pending');
+        if (message.id) bubble.dataset.messageId = message.id;
         var meta = document.createElement('div');
         meta.className = 'social-message-meta';
         meta.textContent = message.sender_id === currentUser.id ? 'Вы' : activeFriend.username;
@@ -387,7 +424,93 @@
             bubble.appendChild(text);
         }
         if (message.share_data) bubble.appendChild(renderShareCard(message.share_data));
+        if (message.media_path || message.localImageUrl) {
+            var image = document.createElement('img');
+            image.className = 'social-message-image';
+            image.alt = 'Изображение из переписки';
+            image.loading = 'lazy';
+            if (message.localImageUrl) image.src = message.localImageUrl;
+            bubble.appendChild(image);
+            if (message.media_path) {
+                supabase().storage.from('friend-chat-media')
+                    .createSignedUrl(message.media_path, 3600)
+                    .then(function (result) {
+                        if (result.error) throw result.error;
+                        image.src = result.data.signedUrl;
+                    })
+                    .catch(function (error) {
+                        console.error('[Social] Не удалось получить изображение сообщения:', error);
+                        image.alt = 'Изображение недоступно';
+                    });
+            }
+        }
         list.appendChild(bubble);
+    }
+
+    function messageCacheKey(me, friendId) {
+        return 'ymk_chat_v1_' + me + '_' + friendId;
+    }
+
+    function saveMessageCache(me, friendId, messages) {
+        try {
+            localStorage.setItem(messageCacheKey(me, friendId), JSON.stringify(messages.slice(-150)));
+        } catch (error) {
+            console.warn('[Social] Не удалось сохранить локальный кэш переписки:', error);
+        }
+    }
+
+    function renderCachedMessages(me, friendId) {
+        try {
+            var cached = JSON.parse(localStorage.getItem(messageCacheKey(me, friendId)) || '[]');
+            if (!Array.isArray(cached)) return;
+            var list = element('social-messages');
+            list.replaceChildren();
+            cached.forEach(appendMessage);
+            list.scrollTop = list.scrollHeight;
+            lastMessageId = cached.length ? cached[cached.length - 1].id : null;
+        } catch (error) {
+            console.warn('[Social] Не удалось прочитать локальный кэш переписки:', error);
+        }
+    }
+
+    function showImageLightbox(url) {
+        if (!safeImageUrl(url) && !String(url || '').startsWith('blob:')) return;
+        element('social-image-lightbox-image').src = url;
+        element('social-image-lightbox').style.display = 'flex';
+    }
+
+    function closeImageLightbox() {
+        element('social-image-lightbox').style.display = 'none';
+        element('social-image-lightbox-image').removeAttribute('src');
+    }
+
+    function setPendingImage(file) {
+        if (pendingImageUrl) URL.revokeObjectURL(pendingImageUrl);
+        pendingImage = file || null;
+        pendingImageUrl = pendingImage ? URL.createObjectURL(pendingImage) : null;
+        var preview = element('social-image-preview');
+        preview.replaceChildren();
+        preview.style.display = pendingImage ? 'flex' : 'none';
+        if (!pendingImage) return;
+        var image = document.createElement('img');
+        image.src = pendingImageUrl;
+        image.alt = 'Предпросмотр изображения';
+        var name = document.createElement('span');
+        name.textContent = pendingImage.name || 'Изображение';
+        var remove = makeButton('Убрать', 'remove-image', '', 'profile-action-btn profile-secondary-btn');
+        preview.append(image, name, remove);
+    }
+
+    async function runSearch(term) {
+        var query = String(term || '').trim();
+        if (query.length === 1) {
+            element('social-search-results').replaceChildren();
+            setMessage('social-status', 'Введите не менее двух символов никнейма.', true);
+            return;
+        }
+        setMessage('social-status', query ? 'Ищем пользователей…' : 'Загружаем пользователей…');
+        await searchUsers(query, false);
+        setMessage('social-status', '');
     }
 
     async function loadMessages() {
@@ -398,13 +521,13 @@
             var friendId = activeFriend.user_id;
             var filter = 'and(sender_id.eq.' + me + ',recipient_id.eq.' + friendId + '),and(sender_id.eq.' + friendId + ',recipient_id.eq.' + me + ')';
             var result = await supabase().from('friend_messages')
-                .select('id, sender_id, recipient_id, body, share_data, created_at')
+                .select('id, sender_id, recipient_id, body, share_data, media_path, created_at')
                 .or(filter)
-                .order('created_at', { ascending: true })
+                .order('created_at', { ascending: false })
                 .limit(150);
             if (result.error) throw result.error;
             if (!activeFriend || activeFriend.user_id !== friendId) return;
-            var messages = result.data || [];
+            var messages = (result.data || []).reverse();
             var newestId = messages.length ? messages[messages.length - 1].id : null;
             if (newestId !== lastMessageId) {
                 var list = element('social-messages');
@@ -412,6 +535,14 @@
                 messages.forEach(appendMessage);
                 list.scrollTop = list.scrollHeight;
                 lastMessageId = newestId;
+                saveMessageCache(me, friendId, messages);
+            }
+            var readResult = await supabase().rpc('mark_friend_messages_read', { friend_user_id: friendId });
+            if (readResult.error) throw readResult.error;
+            var friendRow = overview.find(function (item) { return item.user_id === friendId; });
+            if (friendRow && activeFriend && activeFriend.user_id === friendId) {
+                friendRow.unread_count = 0;
+                renderOverview();
             }
         } finally {
             loadingMessages = false;
@@ -435,13 +566,11 @@
     }
 
     function updateSharePreview() {
-        var currentShare = getCurrentShare();
-        var share = pendingShare || currentShare;
+        var share = pendingShare;
         var button = element('social-share-current');
         button.disabled = !activeFriend || !share;
-        button.textContent = pendingShare
-            ? 'Отправить ' + (pendingShare.kind === 'episode' ? 'серию' : 'аниме')
-            : 'Поделиться ' + (currentShare && currentShare.kind === 'episode' ? 'серией' : 'аниме');
+        button.style.display = share ? 'inline-flex' : 'none';
+        button.textContent = share ? 'Отправить ' + (share.kind === 'episode' ? 'серию' : 'аниме') : 'Отправить';
         element('social-share-preview').textContent = pendingShare
             ? 'Готово к отправке: ' + pendingShare.title + (pendingShare.kind === 'episode' ? ' · серия ' + pendingShare.episode : '')
             : '';
@@ -459,17 +588,106 @@
         updateSharePreview();
     }
 
-    async function sendMessage(body, share) {
+    async function prepareChatImage(file) {
+        if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) {
+            throw new Error('Выберите изображение PNG, JPG или WebP.');
+        }
+        if (file.size > 8 * 1024 * 1024) throw new Error('Размер изображения не должен превышать 8 МБ.');
+        if (typeof createImageBitmap !== 'function') throw new Error('Обработка изображений не поддерживается.');
+        var bitmap = await createImageBitmap(file);
+        var scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        var blob = await new Promise(function (resolve) {
+            canvas.toBlob(resolve, 'image/webp', 0.84);
+        });
+        if (!blob) throw new Error('Не удалось подготовить изображение.');
+        if (blob.size > 6 * 1024 * 1024) throw new Error('Подготовленное изображение превышает лимит 6 МБ.');
+        return blob;
+    }
+
+    async function sendMessage(body, share, imageBlob) {
         if (!activeFriend) throw new Error('Сначала откройте чат с другом.');
+        body = String(body || '').trim();
+        if (!body && !share && !imageBlob) return;
+        var friendId = activeFriend.user_id;
+        var localImageUrl = imageBlob ? URL.createObjectURL(imageBlob) : '';
+        var optimisticId = 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        appendMessage({
+            id: optimisticId,
+            sender_id: currentUser.id,
+            recipient_id: friendId,
+            body: body,
+            share_data: share || null,
+            localImageUrl: localImageUrl,
+            optimistic: true,
+            created_at: new Date().toISOString()
+        });
+        element('social-messages').scrollTop = element('social-messages').scrollHeight;
         var payload = {
             sender_id: currentUser.id,
-            recipient_id: activeFriend.user_id,
+            recipient_id: friendId,
             body: body,
-            share_data: share || null
+            share_data: share || null,
+            media_path: null
         };
-        var result = await supabase().from('friend_messages').insert(payload);
-        if (result.error) throw result.error;
-        await loadMessages();
+        var uploadedPath = null;
+        var messageInserted = false;
+        try {
+            if (imageBlob) {
+                imageBlob = await prepareChatImage(imageBlob);
+                var path = currentUser.id + '/' + friendId + '/' + optimisticId.replace(/[^a-zA-Z0-9-]/g, '') + '.webp';
+                var upload = await supabase().storage.from('friend-chat-media').upload(path, imageBlob, {
+                    contentType: 'image/webp',
+                    cacheControl: '3600',
+                    upsert: false
+                });
+                if (upload.error) throw upload.error;
+                payload.media_path = path;
+                uploadedPath = path;
+            }
+            var result = await supabase().from('friend_messages')
+                .insert(payload)
+                .select('id, sender_id, recipient_id, body, share_data, media_path, created_at')
+                .single();
+            if (result.error) throw result.error;
+            messageInserted = true;
+            if (localImageUrl) URL.revokeObjectURL(localImageUrl);
+            var pendingBubble = element('social-messages').querySelector('[data-message-id="' + optimisticId + '"]');
+            if (pendingBubble) pendingBubble.remove();
+            if (activeFriend && activeFriend.user_id === friendId) {
+                appendMessage(result.data);
+                element('social-messages').scrollTop = element('social-messages').scrollHeight;
+                lastMessageId = result.data.id;
+            }
+            var cached;
+            try {
+                cached = JSON.parse(localStorage.getItem(messageCacheKey(currentUser.id, friendId)) || '[]');
+            } catch (_error) {
+                cached = [];
+            }
+            cached.push(result.data);
+            saveMessageCache(currentUser.id, friendId, cached);
+            try {
+                await refreshOverview();
+            } catch (overviewError) {
+                reportError(overviewError, 'обновить список друзей');
+            }
+        } catch (error) {
+            if (!messageInserted) {
+                var pendingBubble = element('social-messages').querySelector('[data-message-id="' + optimisticId + '"]');
+                if (pendingBubble) pendingBubble.remove();
+                if (localImageUrl) URL.revokeObjectURL(localImageUrl);
+            }
+            if (!messageInserted && uploadedPath) {
+                var cleanup = await supabase().storage.from('friend-chat-media').remove([uploadedPath]);
+                if (cleanup.error) console.error('[Social] Не удалось удалить незарегистрированное изображение:', cleanup.error);
+            }
+            throw error;
+        }
     }
 
     async function handleSocialAction(event) {
@@ -539,7 +757,7 @@
 
     async function openFriends() {
         if (!currentUser) {
-            requestedFriendsAfterAuth = true;
+            requestedProfileSectionAfterAuth = 'friends';
             window.openAuthModal('login');
             return;
         }
@@ -590,9 +808,16 @@
                 refreshOverview().catch(function (error) { reportError(error, 'обновить список друзей'); });
             }
         }, 30000);
-        if (requestedFriendsAfterAuth) {
-            requestedFriendsAfterAuth = false;
-            window.setTimeout(openFriends, 0);
+        if (requestedProfileSectionAfterAuth) {
+            var requestedSection = requestedProfileSectionAfterAuth;
+            requestedProfileSectionAfterAuth = null;
+            window.setTimeout(function () {
+                if (requestedSection === 'friends') openFriends();
+                else {
+                    window.switchTab('profile');
+                    selectProfileSection(requestedSection);
+                }
+            }, 0);
         } else if (isFriendsSectionVisible()) {
             openFriends();
         }
@@ -682,18 +907,25 @@
     document.addEventListener('DOMContentLoaded', function () {
         element('social-search-form').addEventListener('submit', async function (event) {
             event.preventDefault();
-            var query = element('social-search-input').value.trim();
-            if (query.length === 1) {
-                setMessage('social-status', 'Введите не менее двух символов никнейма.', true);
-                return;
-            }
             try {
-                setMessage('social-status', query ? 'Ищем пользователей…' : 'Загружаем каталог людей…');
-                await searchUsers(query, false);
-                setMessage('social-status', '');
+                await runSearch(element('social-search-input').value);
             } catch (error) {
                 reportError(error, 'найти пользователей');
             }
+        });
+        element('social-search-input').addEventListener('focus', function () {
+            if (element('social-search-results').childElementCount) return;
+            runSearch(element('social-search-input').value).catch(function (error) {
+                reportError(error, 'загрузить каталог людей');
+            });
+        });
+        element('social-search-input').addEventListener('input', function () {
+            if (searchTimer) window.clearTimeout(searchTimer);
+            searchTimer = window.setTimeout(function () {
+                runSearch(element('social-search-input').value).catch(function (error) {
+                    reportError(error, 'найти пользователей');
+                });
+            }, 250);
         });
         element('social-search-results').addEventListener('click', handleSocialAction);
         element('social-search-results').addEventListener('click', function (event) {
@@ -713,16 +945,19 @@
         });
         element('social-profile-back').addEventListener('click', closePublicProfile);
         element('social-profile-actions').addEventListener('click', handleSocialAction);
+        element('social-chat-back').addEventListener('click', closeChat);
         element('social-message-form').addEventListener('submit', async function (event) {
             event.preventDefault();
             var input = element('social-message-input');
             var body = input.value.trim();
-            if (!body) return;
+            if (!body && !pendingImage) return;
             var submit = element('social-send-message');
             submit.disabled = true;
             try {
-                await sendMessage(body, null);
+                await sendMessage(body, null, pendingImage);
                 input.value = '';
+                setPendingImage(null);
+                element('social-image-file').value = '';
                 setMessage('social-error', '');
             } catch (error) {
                 reportError(error, 'отправить сообщение');
@@ -731,7 +966,7 @@
             }
         });
         element('social-share-current').addEventListener('click', async function () {
-            var share = pendingShare || getCurrentShare();
+            var share = pendingShare;
             if (!share || !activeFriend) return;
             var button = element('social-share-current');
             button.disabled = true;
@@ -746,7 +981,74 @@
                 updateSharePreview();
             }
         });
+        element('social-attachment-toggle').addEventListener('click', function () {
+            var menu = element('social-attachment-menu');
+            var isOpen = menu.style.display !== 'none';
+            menu.style.display = isOpen ? 'none' : 'flex';
+            element('social-attachment-toggle').setAttribute('aria-expanded', String(!isOpen));
+        });
+        ['social-menu-share-anime', 'social-menu-share-episode'].forEach(function (id) {
+            element(id).addEventListener('click', function () {
+                var share = getCurrentShare(id === 'social-menu-share-anime');
+                if (!share || (id === 'social-menu-share-episode' && share.kind !== 'episode')) {
+                    setMessage('social-error', id === 'social-menu-share-episode'
+                        ? 'Сначала откройте серию, которой хотите поделиться.'
+                        : 'Не удалось получить данные текущего аниме.', true);
+                    return;
+                }
+                pendingShare = share;
+                element('social-attachment-menu').style.display = 'none';
+                element('social-attachment-toggle').setAttribute('aria-expanded', 'false');
+                updateSharePreview();
+            });
+        });
+        element('social-image-trigger').addEventListener('click', function () {
+            element('social-image-file').click();
+        });
+        element('social-image-file').addEventListener('change', function (event) {
+            var file = event.target.files && event.target.files[0];
+            if (file) setPendingImage(file);
+        });
+        element('social-image-preview').addEventListener('click', function (event) {
+            var remove = event.target.closest('[data-social-action="remove-image"]');
+            if (remove) {
+                setPendingImage(null);
+                element('social-image-file').value = '';
+            }
+        });
+        element('social-message-input').addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+                event.preventDefault();
+                element('social-message-form').requestSubmit();
+            }
+        });
+        element('social-chat-panel').addEventListener('dragover', function (event) {
+            if (event.dataTransfer && Array.from(event.dataTransfer.types).includes('Files')) event.preventDefault();
+        });
+        element('social-chat-panel').addEventListener('drop', function (event) {
+            var file = event.dataTransfer && Array.from(event.dataTransfer.files).find(function (item) {
+                return /^image\/(png|jpeg|webp)$/.test(item.type);
+            });
+            if (!file) return;
+            event.preventDefault();
+            setPendingImage(file);
+        });
+        element('social-message-input').addEventListener('paste', function (event) {
+            var items = event.clipboardData && event.clipboardData.items;
+            if (!items) return;
+            for (var index = 0; index < items.length; index += 1) {
+                if (!/^image\/(png|jpeg|webp)$/.test(items[index].type)) continue;
+                var file = items[index].getAsFile();
+                if (file) {
+                    setPendingImage(file);
+                    event.preventDefault();
+                    return;
+                }
+            }
+        });
         element('social-messages').addEventListener('click', function (event) {
+            var image = event.target.closest('.social-message-image');
+            if (image && image.src) showImageLightbox(image.src);
             var button = event.target.closest('[data-social-action]');
             if (!button) return;
             if (button.dataset.socialAction === 'play-shared') {
@@ -763,6 +1065,15 @@
                 }
                 Promise.resolve(window.openAnimePage({ id: button.dataset.animeId }))
                     .catch(function (error) { reportError(error, 'открыть аниме'); });
+            }
+        });
+        element('social-image-lightbox-close').addEventListener('click', closeImageLightbox);
+        element('social-image-lightbox').addEventListener('click', function (event) {
+            if (event.target === element('social-image-lightbox')) closeImageLightbox();
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && element('social-image-lightbox').style.display !== 'none') {
+                closeImageLightbox();
             }
         });
         document.querySelector('.profile-sidebar').addEventListener('click', function (event) {

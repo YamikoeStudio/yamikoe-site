@@ -6,7 +6,7 @@
     <title>Yamikoe Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=5.1.0">
+    <link rel="stylesheet" href="css/style.css?v=5.2.0">
 </head>
 <body data-theme="purple">
 
@@ -197,6 +197,8 @@
                     <div class="profile-workspace">
                         <nav class="profile-sidebar" aria-label="Разделы профиля">
                             <button class="profile-sidebar-btn active" type="button" data-profile-section="overview" aria-current="page">Мой профиль</button>
+                            <button class="profile-sidebar-btn" type="button" data-profile-section="quests">Задания</button>
+                            <button class="profile-sidebar-btn" type="button" data-profile-section="achievements">Достижения</button>
                             <button class="profile-sidebar-btn" type="button" data-profile-section="friends">Друзья</button>
                         </nav>
                         <div class="profile-main">
@@ -213,6 +215,7 @@
                                         <div class="profile-identity-info">
                                             <h2 id="profile-username"></h2>
                                             <span id="profile-membership" class="profile-membership"></span>
+                                            <span id="profile-equipped-badge" class="profile-equipped-badge" style="display: none;"></span>
                                         </div>
                                         <button id="profile-edit-btn" class="profile-action-btn profile-edit-btn" type="button">Редактировать</button>
                                     </div>
@@ -245,27 +248,57 @@
                                 <button id="profile-sign-out-btn" class="profile-action-btn profile-sign-out-btn" type="button" style="display: none;">Выйти</button>
                                 <p id="profile-load-error" class="profile-form-message" role="alert"></p>
                             </section>
+                            <section id="profile-section-quests" class="profile-section" style="display: none;">
+                                <div class="economy-panel" aria-labelledby="economy-title">
+                                    <div class="economy-panel-heading">
+                                        <div>
+                                            <h3 id="economy-title">Задания</h3>
+                                            <p>Задания засчитываются автоматически. Серия засчитывается после реального просмотра не менее 80%.</p>
+                                        </div>
+                                    </div>
+                                    <h4 class="economy-subtitle">Ежедневные задания</h4>
+                                    <div id="economy-quests" class="economy-quests" aria-live="polite"></div>
+                                    <h4 class="economy-subtitle">Сюжетные задания</h4>
+                                    <div id="economy-story-quests" class="economy-quests" aria-live="polite"></div>
+                                    <p id="economy-message" class="profile-form-message" data-economy-message role="status"></p>
+                                </div>
+                            </section>
+                            <section id="profile-section-achievements" class="profile-section" style="display: none;">
+                                <div class="economy-panel" aria-labelledby="achievements-title">
+                                    <div class="economy-panel-heading">
+                                        <div>
+                                            <h3 id="achievements-title">Достижения</h3>
+                                            <p>Полученные достижения можно показывать в профиле. Выберите одно в списке.</p>
+                                        </div>
+                                    </div>
+                                    <div id="economy-achievements" class="economy-achievements"></div>
+                                    <p id="economy-achievements-message" class="profile-form-message" data-economy-message role="status"></p>
+                                </div>
+                            </section>
                             <section id="profile-section-friends" class="profile-section" style="display: none;">
                                 <div class="social-page">
                                     <h2 class="section-title">Друзья и чаты</h2>
                                     <div id="friends-content" class="social-layout" style="display: none;">
                                         <aside class="social-sidebar">
-                                            <h3 class="social-list-title">Каталог людей</h3>
-                                            <form id="social-search-form" class="social-search-form">
-                                                <label for="social-search-input">Поиск по никнейму</label>
-                                                <div class="social-search-row">
-                                                    <input id="social-search-input" type="search" maxlength="24" placeholder="Любой никнейм или оставьте пустым">
-                                                    <button class="profile-action-btn" type="submit">Найти</button>
-                                                </div>
-                                            </form>
-                                            <p id="social-status" class="profile-form-message" role="status"></p>
-                                            <div id="social-search-results" class="social-list"></div>
-                                            <h3 class="social-list-title">Заявки</h3>
-                                            <div id="social-requests" class="social-list"></div>
                                             <h3 class="social-list-title">Друзья</h3>
                                             <div id="social-friends" class="social-list"></div>
+                                            <h3 class="social-list-title">Заявки</h3>
+                                            <div id="social-requests" class="social-list"></div>
                                         </aside>
-                                        <section class="social-chat">
+                                        <section class="social-right-panel">
+                                            <div id="social-search-panel" class="social-search-panel">
+                                                <h3 class="social-list-title">Найти друзей</h3>
+                                                <form id="social-search-form" class="social-search-form">
+                                                    <label for="social-search-input">Глобальный поиск пользователей</label>
+                                                    <div class="social-search-row">
+                                                        <input id="social-search-input" type="search" maxlength="24" placeholder="Начните вводить никнейм" autocomplete="off">
+                                                        <button class="profile-action-btn" type="submit">Найти</button>
+                                                    </div>
+                                                </form>
+                                                <p id="social-status" class="profile-form-message" role="status"></p>
+                                                <div id="social-search-results" class="social-list"></div>
+                                            </div>
+                                            <section class="social-chat" id="social-chat-panel" style="display: none;">
                                             <div id="social-chat-empty" class="social-chat-empty">Выберите друга слева, чтобы открыть чат.</div>
                                             <div id="social-profile-view" class="social-profile-view" style="display: none;">
                                                 <button id="social-profile-back" class="profile-action-btn profile-secondary-btn social-profile-back" type="button">← Назад к каталогу</button>
@@ -278,6 +311,7 @@
                                                         <div>
                                                             <h3 id="social-profile-username"></h3>
                                                             <span id="social-profile-presence"></span>
+                                                            <span id="social-profile-badge" class="profile-equipped-badge" style="display: none;"></span>
                                                         </div>
                                                     </div>
                                                     <p id="social-profile-bio" class="social-profile-bio"></p>
@@ -286,6 +320,7 @@
                                             </div>
                                             <div id="social-chat-active" class="social-chat-active" style="display: none;">
                                                 <header class="social-chat-header">
+                                                    <button id="social-chat-back" class="profile-action-btn profile-secondary-btn social-chat-back" type="button" aria-label="Вернуться к поиску">←</button>
                                                     <div class="social-avatar" id="social-chat-avatar"></div>
                                                     <div>
                                                         <strong id="social-chat-username"></strong>
@@ -295,13 +330,22 @@
                                                 <div id="social-messages" class="social-messages" aria-live="polite"></div>
                                                 <form id="social-message-form" class="social-message-form">
                                                     <textarea id="social-message-input" maxlength="2000" rows="2" placeholder="Написать сообщение..." aria-label="Текст сообщения"></textarea>
+                                                    <input id="social-image-file" class="social-image-file" type="file" accept="image/png,image/jpeg,image/webp">
+                                                    <div id="social-image-preview" class="social-image-preview" style="display: none;"></div>
+                                                    <div class="social-attachment-menu" id="social-attachment-menu" style="display: none;">
+                                                        <button id="social-menu-share-anime" class="profile-action-btn profile-secondary-btn" type="button">Поделиться аниме</button>
+                                                        <button id="social-menu-share-episode" class="profile-action-btn profile-secondary-btn" type="button">Поделиться серией</button>
+                                                    </div>
                                                     <div class="social-message-actions">
                                                         <span id="social-share-preview" class="social-share-preview"></span>
-                                                        <button id="social-share-current" class="profile-action-btn profile-secondary-btn" type="button">Поделиться серией</button>
+                                                        <button id="social-attachment-toggle" class="profile-action-btn profile-secondary-btn" type="button" aria-expanded="false">＋</button>
+                                                        <button id="social-image-trigger" class="profile-action-btn profile-secondary-btn" type="button">Изображение</button>
+                                                        <button id="social-share-current" class="profile-action-btn profile-secondary-btn" type="button" style="display: none;">Отправить</button>
                                                         <button id="social-send-message" class="profile-action-btn" type="submit">Отправить</button>
                                                     </div>
                                                 </form>
                                             </div>
+                                            </section>
                                         </section>
                                     </div>
                                     <p id="social-error" class="profile-form-message" role="alert"></p>
@@ -531,6 +575,10 @@
     </div>
 
     <div id="cloud-sync-status" role="status" aria-live="polite" style="display: none;"></div>
+    <div id="social-image-lightbox" class="social-image-lightbox" role="dialog" aria-modal="true" aria-label="Просмотр изображения" style="display: none;">
+        <button id="social-image-lightbox-close" type="button" aria-label="Закрыть">×</button>
+        <img id="social-image-lightbox-image" alt="Изображение из переписки">
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
@@ -543,6 +591,7 @@
     <script src="js/app.state.js"></script>
     <script src="js/app.settings.js"></script>
     <script src="js/app.profile.js"></script>
+    <script src="js/economy.js"></script>
     <script src="js/app.boot.js"></script>
     <script src="js/app.catalog.js"></script>
     <script src="js/secure-video-player.js"></script>

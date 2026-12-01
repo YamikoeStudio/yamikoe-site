@@ -299,6 +299,9 @@
                 : await query.delete().eq('user_id', userId).eq('anime_id', String(anime.id));
             if (result.error) throw result.error;
             clearStatus();
+            window.dispatchEvent(new CustomEvent('yamikoe-favorites-changed', {
+                detail: { animeId: String(anime.id), isFavorite: !!isFavorite }
+            }));
         }).catch(function (error) {
             reportError(error, isFavorite ? 'добавить избранное' : 'удалить избранное');
         });

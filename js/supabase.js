@@ -5,7 +5,7 @@
     var SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_tAvRNnIzx32a0gitPrH3rg_94n-spTC';
     var AUTH_CALLBACK_URL = 'yamikoe://auth/callback';
     var AVATAR_BUCKET = 'avatars';
-    var PROFILE_FIELDS = 'id, username, yamikoe_coins, premium_until, accent_color, avatar_url, banner_url, bio, created_at, updated_at';
+    var PROFILE_FIELDS = 'id, username, yamikoe_coins, premium_until, accent_color, avatar_url, banner_url, bio, equipped_badge, created_at, updated_at';
     var client = null;
     var currentUser = null;
     var currentProfile = null;
@@ -25,6 +25,11 @@
             }
         });
         return client;
+    }
+
+    function getAuthCallbackUrl() {
+        if (window.electronAPI) return AUTH_CALLBACK_URL;
+        return new URL('./', window.location.href).href;
     }
 
     function authErrorMessage(error, action) {
@@ -154,7 +159,7 @@
             password: password,
             options: {
                 data: { username: username },
-                emailRedirectTo: AUTH_CALLBACK_URL
+                emailRedirectTo: getAuthCallbackUrl()
             }
         });
         if (result.error) throw result.error;

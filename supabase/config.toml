@@ -1,0 +1,2 @@
+[functions.sync-economy-catalog]
+verify_jwt = true
