@@ -2,6 +2,7 @@
     const nativeSetAppFullscreen = window.setAppFullscreen;
     const mobileBrowserQuery = window.matchMedia('(max-width: 768px)');
     const hasElectronFullscreen = () => window.electronAPI && window.electronAPI.setFullScreen;
+    let lastMobilePlayer = null;
 
     if (typeof nativeSetAppFullscreen !== 'function') {
         throw new Error('Player fullscreen handler is not available');
@@ -28,8 +29,16 @@
             return nativeSetAppFullscreen(enabled);
         }
 
-        appFullscreen = Boolean(enabled);
         const player = document.getElementById('custom-player');
+        if (enabled && !appFullscreen && player && player !== lastMobilePlayer) {
+            lastMobilePlayer = player;
+            appFullscreen = false;
+            player.classList.remove('player-fullscreen');
+            return;
+        }
+
+        lastMobilePlayer = player;
+        appFullscreen = Boolean(enabled);
         if (player) {
             player.classList.toggle('player-fullscreen', appFullscreen);
         }

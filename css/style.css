@@ -1848,10 +1848,8 @@ html[data-grid-align="stretch"] .anime-grid { grid-template-columns: repeat(auto
 }
 
 @media (max-width: 480px) {
-    #recent-releases-grid .anime-card { flex-basis: 130px; }
-    #recent-releases-grid .card-img-wrapper { height: 180px; }
-    html .anime-grid, html[data-grid-align] .anime-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
-    .anime-grid.all-grid { gap: 8px; }
+    #recent-releases-grid .anime-card { flex-basis: 112px; }
+    #recent-releases-grid .card-img-wrapper { height: 158px; }
     .release-actions-row { gap: 8px; }
     .back-btn, .fav-release-btn { padding: 6px 12px; font-size: 12px; }
     .history-controls { padding: 8px; gap: 4px; }
@@ -2928,7 +2926,11 @@ html { height: 100%; }
 }
 
 @media (max-width: 768px) {
-    .mobile-web-player #fullscreen-btn { display: none; }
+    .mobile-web-player #fullscreen-btn {
+        display: flex;
+        min-width: 44px;
+        min-height: 44px;
+    }
     .custom-player-wrapper.player-mobile-portrait video {
         top: 0;
         left: 0;
@@ -2982,6 +2984,16 @@ html { height: 100%; }
     .player-buttons-right { justify-content: center; }
     .player-center-controls { order: -1; margin-bottom: 10px; }
     .bottom-nav { display: flex; }
+    html .anime-grid, html[data-grid-align] .anime-grid {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 10px;
+    }
+    .anime-card .card-info { padding: 9px 8px; }
+    .anime-card .card-info .title { font-size: 12px; }
+    .random-anime-row img { width: 88px; height: 124px; }
+    .random-anime-info { min-width: 0; padding: 10px 12px; }
+    .random-anime-info h3 { font-size: 14px; margin-bottom: 5px; }
+    .random-anime-info p { font-size: 12px; -webkit-line-clamp: 3; line-clamp: 3; }
 }
 
 @media (max-width: 768px) and (max-height: 700px) {
@@ -3361,4 +3373,15 @@ html { height: 100%; }
     .economy-quest { padding: 10px; }
     .economy-quest-info { flex-direction: column; gap: 3px; }
     .social-image-lightbox { padding: 16px; }
+    html .anime-grid, html[data-grid-align] .anime-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .anime-grid .card-info { padding: 8px 6px; }
+    .anime-grid .card-info .title { font-size: 11px; }
+    .random-anime-row img { width: 72px; height: 106px; }
+    .random-anime-info { padding: 8px 9px; }
+    .random-anime-info h3 { font-size: 12px; line-height: 1.25; }
+    .random-anime-info p { font-size: 11px; line-height: 1.35; -webkit-line-clamp: 2; line-clamp: 2; }
+    #day-anime-grid > .anime-card:only-child { width: min(100%, 175px); }
 }
