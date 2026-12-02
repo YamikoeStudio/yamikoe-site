@@ -45,22 +45,23 @@
         }
 
         const player = document.getElementById('custom-player');
+        const fullscreenTarget = document.getElementById('player-overlay');
         appFullscreen = enabled;
         if (player) {
             player.classList.toggle('player-fullscreen', enabled);
         }
 
         if (enabled) {
-            if (!player || typeof player.requestFullscreen !== 'function') {
+            if (!fullscreenTarget || typeof fullscreenTarget.requestFullscreen !== 'function') {
                 appFullscreen = false;
                 if (player) {
                     player.classList.remove('player-fullscreen');
                 }
-                console.error('Fullscreen is not supported for the video player in this browser.');
+                console.error('Fullscreen is not supported for the player overlay in this browser.');
                 return;
             }
 
-            return player.requestFullscreen()
+            return fullscreenTarget.requestFullscreen()
                 .then(() => {
                     if (!mobileBrowserQuery.matches) {
                         return;
@@ -93,11 +94,9 @@
     window.playEpisode = function () {
         const result = nativePlayEpisode.apply(this, arguments);
         const overlay = document.getElementById('player-overlay');
-        const player = document.getElementById('custom-player');
 
         if (
             !appFullscreen &&
-            player &&
             overlay &&
             getComputedStyle(overlay).display !== 'none'
         ) {
