@@ -6,7 +6,7 @@
     <title>Yamikoe Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=5.2.0">
+    <link rel="stylesheet" href="css/style.css?v=5.2.0-playerfix1">
 </head>
 <body data-theme="purple">
 
@@ -150,7 +150,7 @@
                     </div>
                 </div>
                 <button class="filter-reset" onclick="resetFilters()">Сброс</button>
-                <button class="random-btn" onclick="openRandomAnime()">
+                <button class="random-btn" aria-label="Случайное аниме" onclick="openRandomAnime()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 2 L20.5 7 V17 L12 22 L3.5 17 V7 Z" />
                         <path d="M3.5 7 L12 12 L20.5 7" />
@@ -162,6 +162,7 @@
                         <circle cx="16" cy="14.5" r="0.9" fill="currentColor" stroke="none" />
                         <circle cx="14.5" cy="17" r="0.9" fill="currentColor" stroke="none" />
                     </svg>
+                    <span class="random-btn-label">Случайное</span>
                 </button>
             </div>
             <div id="all-releases-grid" class="anime-grid"></div>
@@ -278,14 +279,18 @@
                             <section id="profile-section-friends" class="profile-section" style="display: none;">
                                 <div class="social-page">
                                     <h2 class="section-title">Друзья и чаты</h2>
-                                    <div id="friends-content" class="social-layout" style="display: none;">
-                                        <aside class="social-sidebar">
+                                    <div id="friends-content" class="social-layout" data-mobile-view="friends" style="display: none;">
+                                        <div id="social-mobile-tabs" class="social-mobile-tabs" role="group" aria-label="Раздел друзей">
+                                            <button id="social-mobile-friends-tab" class="social-mobile-tab active" type="button" data-social-mobile-view="friends" aria-pressed="true">Друзья</button>
+                                            <button id="social-mobile-search-tab" class="social-mobile-tab" type="button" data-social-mobile-view="search" aria-pressed="false">Поиск пользователей</button>
+                                        </div>
+                                        <aside id="social-sidebar" class="social-sidebar">
                                             <h3 class="social-list-title">Друзья</h3>
                                             <div id="social-friends" class="social-list"></div>
                                             <h3 class="social-list-title">Заявки</h3>
                                             <div id="social-requests" class="social-list"></div>
                                         </aside>
-                                        <section class="social-right-panel">
+                                        <section id="social-right-panel" class="social-right-panel">
                                             <div id="social-search-panel" class="social-search-panel">
                                                 <h3 class="social-list-title">Найти друзей</h3>
                                                 <form id="social-search-form" class="social-search-form">
@@ -358,7 +363,7 @@
         </section>
     </main>
 
-    <nav class="bottom-nav" id="mobile-nav" style="display: none;"></nav>
+    <nav class="bottom-nav" id="mobile-nav"></nav>
 
     <div id="auth-modal" class="custom-modal auth-modal" style="display: none;">
         <div class="auth-card">
@@ -581,23 +586,24 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase.js"></script>
-    <script src="js/storage.js"></script>
-    <script src="js/cloud-sync.js"></script>
-    <script src="js/api.js"></script>
-    <script src="js/stats.js"></script>
-    <script src="js/hls.min.js"></script>
-    <script src="js/dashboard.js"></script>
-    <script src="js/app.state.js"></script>
-    <script src="js/app.settings.js"></script>
-    <script src="js/app.profile.js"></script>
-    <script src="js/economy.js"></script>
-    <script src="js/app.boot.js"></script>
-    <script src="js/app.catalog.js"></script>
-    <script src="js/secure-video-player.js"></script>
-    <script src="js/app.player.js"></script>
-    <script src="js/app.social.js"></script>
-    <script src="js/app.search.js"></script>
-    <script src="js/app.updater.js"></script>
+    <script src="js/supabase.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/storage.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/cloud-sync.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/api.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/stats.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/hls.min.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/dashboard.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/app.state.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/app.settings.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/app.profile.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/economy.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/app.boot.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/app.catalog.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/secure-video-player.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/app.player.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/app.player.mobile.js?v=5.2.0-playerfix1"></script>
+    <script src="js/app.social.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/app.search.js?v=5.2.0-mobilefix1"></script>
+    <script src="js/app.updater.js?v=5.2.0-mobilefix1"></script>
 </body>
 </html>

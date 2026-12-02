@@ -26,6 +26,7 @@
         button.id = mobile ? 'btn-mob-' + id : 'btn-' + id;
         button.dataset.tab = id;
         button.className = mobile ? 'bottom-nav-btn' : 'nav-btn';
+        button.setAttribute('aria-label', label);
 
         if (mobile) {
             button.innerHTML = (ICONS[id] || '') + '<span>' + label + '</span>';

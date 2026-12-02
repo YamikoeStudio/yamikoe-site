@@ -673,6 +673,7 @@ body:not(.loaded) {
     flex-shrink: 0;
 }
 .random-btn svg { width: 24px; height: 24px; }
+.random-btn-label { display: none; }
 .random-btn:hover {
     background: linear-gradient(135deg, #a855f7, #7c3aed);
     border-color: #c084fc;
@@ -1086,6 +1087,7 @@ html[data-grid-align="stretch"] .anime-grid { grid-template-columns: repeat(auto
 }
 .profile-sidebar-btn {
     width: 100%;
+    min-height: 44px;
     padding: 12px 14px;
     border: 1px solid transparent;
     border-radius: 10px;
@@ -1095,6 +1097,7 @@ html[data-grid-align="stretch"] .anime-grid { grid-template-columns: repeat(auto
     font-weight: 700;
     text-align: left;
     cursor: pointer;
+    touch-action: manipulation;
     transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 .profile-sidebar-btn:hover,
@@ -1765,9 +1768,11 @@ html[data-grid-align="stretch"] .anime-grid { grid-template-columns: repeat(auto
     .bottom-nav-btn {
         flex: 1;
         max-width: 75px;
+        min-height: 44px;
         justify-content: center;
         padding: 6px 4px;
         border-radius: 12px;
+        touch-action: manipulation;
     }
     .bottom-nav-btn span { display: none; }
     .bottom-nav-btn svg { width: 28px; height: 28px; }
@@ -1785,12 +1790,12 @@ html[data-grid-align="stretch"] .anime-grid { grid-template-columns: repeat(auto
     #recent-releases-grid .anime-card { flex: 0 0 140px; scroll-snap-align: start; }
     #recent-releases-grid .card-img-wrapper { height: 195px; }
     #recent-releases-grid .card-info .title { font-size: 12px; }
-    html .anime-grid, html[data-grid-align] .anime-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 12px; }
-    .all-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-    .all-grid .card-img-wrapper { height: 150px; aspect-ratio: auto; }
-    .all-grid .card-info { padding: 8px 6px; }
-    .all-grid .card-info .title { font-size: 10px; }
-    .all-grid .favorite-btn { width: 24px; height: 24px; font-size: 12px; top: 4px; left: 4px; }
+    html .anime-grid, html[data-grid-align] .anime-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); justify-content: stretch; gap: 12px; }
+    .anime-grid.all-grid { gap: 10px; }
+    .all-grid .card-img-wrapper { height: auto; aspect-ratio: 2 / 3; }
+    .all-grid .card-info { padding: 10px 8px; }
+    .all-grid .card-info .title { font-size: 12px; line-height: 1.35; }
+    .all-grid .favorite-btn { width: 30px; height: 30px; font-size: 14px; top: 5px; left: 5px; }
 
     .section-title { font-size: 18px; }
     .release-actions-row { gap: 14px; margin-bottom: 20px; }
@@ -1801,9 +1806,43 @@ html[data-grid-align="stretch"] .anime-grid { grid-template-columns: repeat(auto
     .rel-subtext { font-size: 12px; }
     .rel-genres { font-size: 11px; }
     .rel-tags { justify-content: flex-start; }
-    .filters-bar { flex-direction: column; align-items: stretch; gap: 10px; }
-    .filter-group { min-width: 100%; }
-    .filter-reset, .random-btn { width: 100%; height: 40px; }
+    .filters-bar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 10px;
+        padding: 14px;
+    }
+    .filter-group { min-width: 0; width: auto; flex: none; }
+    .filter-group label { font-size: 10px; letter-spacing: 0.3px; }
+    .custom-select-trigger { min-width: 0; padding: 10px 9px; font-size: 12px; }
+    .filter-reset, .random-btn { width: auto; min-width: 0; min-height: 44px; height: auto; }
+    .filter-reset { padding: 10px; font-size: 13px; }
+    .random-btn { gap: 8px; padding: 8px; }
+    .random-btn svg { width: 22px; height: 22px; }
+    .random-btn-label { display: inline; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    #random-menu-popup {
+        position: fixed !important;
+        top: 50% !important;
+        left: 50% !important;
+        right: auto !important;
+        width: calc(100vw - 24px);
+        max-width: 380px;
+        min-width: 0;
+        max-height: calc(100vh - 140px - env(safe-area-inset-bottom));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        transform: translate(-50%, -50%);
+    }
+    .schedule-controls { gap: 8px; padding: 10px 12px; margin-bottom: 18px; }
+    .days-tabs { min-width: 0; }
+    .day-tab-btn { padding: 8px 10px; font-size: 12px; }
+    #day-anime-grid { gap: 12px; }
+    #day-anime-grid > .anime-card:only-child {
+        grid-column: 1 / -1;
+        justify-self: center;
+        width: min(100%, 220px);
+    }
     .history-controls { flex-direction: row; padding: 10px; gap: 6px; }
     .history-btn { flex: 1 1 auto; min-width: 0; padding: 8px 6px; font-size: 12px; }
 }
@@ -1811,11 +1850,53 @@ html[data-grid-align="stretch"] .anime-grid { grid-template-columns: repeat(auto
 @media (max-width: 480px) {
     #recent-releases-grid .anime-card { flex-basis: 130px; }
     #recent-releases-grid .card-img-wrapper { height: 180px; }
-    .all-grid { gap: 6px; }
+    html .anime-grid, html[data-grid-align] .anime-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    .anime-grid.all-grid { gap: 8px; }
     .release-actions-row { gap: 8px; }
     .back-btn, .fav-release-btn { padding: 6px 12px; font-size: 12px; }
     .history-controls { padding: 8px; gap: 4px; }
-    .history-btn { padding: 6px; font-size: 10px; }
+    .history-btn { padding: 8px 6px; font-size: 11px; }
+    .schedule-controls {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+    }
+    .schedule-controls > .arrow-btn {
+        width: 44px;
+        height: 44px;
+        justify-self: center;
+        border-radius: 50%;
+    }
+    .schedule-controls > .arrow-btn:first-child { grid-column: 1; grid-row: 1; }
+    .schedule-controls > .arrow-btn:last-child { grid-column: 3; grid-row: 1; }
+    .schedule-controls > .days-tabs {
+        grid-column: 2;
+        grid-row: 1;
+        display: flex;
+        justify-content: center;
+        min-width: 0;
+        width: 100%;
+        overflow: hidden;
+    }
+    .schedule-controls .day-tab-btn {
+        display: none;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 4px;
+        font-size: 12px;
+        line-height: 1.2;
+        white-space: nowrap;
+        text-align: center;
+    }
+    .schedule-controls .day-tab-btn.active-day {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
 }
 
 @media (max-width: 600px) {
@@ -1876,18 +1957,6 @@ html { height: 100%; }
     flex-direction: column;
     overflow: hidden;
     animation: fadeIn 0.2s ease;
-}
-
-@media (max-width: 768px) and (orientation: portrait) {
-    .player-overlay {
-        inset: auto;
-        top: 50%;
-        left: 50%;
-        width: 100dvh;
-        height: 100vw;
-        transform: translate(-50%, -50%) rotate(90deg);
-        transform-origin: center;
-    }
 }
 
 /* Контейнер плеера в настоящем полноэкранном режиме окна: заполняет весь экран */
@@ -2859,12 +2928,18 @@ html { height: 100%; }
 }
 
 @media (max-width: 768px) {
-    .skip-segment-btn { right: 12px; bottom: 190px; padding: 10px 16px; font-size: 13px; }
-    .custom-player-wrapper.controls-hidden:not(.paused) .skip-segment-btn { bottom: 24px; }
+    .mobile-web-player #fullscreen-btn { display: none; }
     .custom-player-wrapper.player-mobile-portrait video {
         top: 0;
-        transform: translateX(-50%);
+        left: 0;
+        width: 100% !important;
+        height: var(--player-video-height, auto) !important;
+        max-width: 100%;
+        max-height: 100%;
+        transform: none;
     }
+    .skip-segment-btn { right: 12px; bottom: 190px; padding: 10px 16px; font-size: 13px; }
+    .custom-player-wrapper.controls-hidden:not(.paused) .skip-segment-btn { bottom: 24px; }
     .custom-player-wrapper.player-mobile-portrait .player-controls {
         top: var(--player-video-height);
         bottom: auto;
@@ -3005,6 +3080,25 @@ html { height: 100%; }
 }
 
 .social-page { max-width: 1180px; margin: 0 auto; }
+.social-mobile-tabs { display: none; }
+.social-mobile-tab {
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid rgba(168, 85, 247, 0.25);
+    border-radius: 10px;
+    background: rgba(168, 85, 247, 0.06);
+    color: #d7cce8;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.social-mobile-tab.active {
+    border-color: #9b5cff;
+    background: rgba(155, 92, 255, 0.2);
+    color: #fff;
+}
+.social-mobile-tab:focus-visible { outline: 2px solid #c4a2ff; outline-offset: 2px; }
 .social-layout {
     display: grid;
     grid-template-columns: minmax(270px, 360px) minmax(0, 1fr);
@@ -3064,7 +3158,7 @@ html { height: 100%; }
 .social-user-info strong { overflow: hidden; color: #f3edf9; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .social-presence, #social-chat-presence { color: #9f91ad; font-size: 11px; }
 .social-presence.is-online, #social-chat-presence.is-online { color: #7ee6a5; }
-.social-user-row .profile-action-btn { flex: 0 0 auto; width: auto; margin: 0; padding: 7px 9px; font-size: 11px; }
+.social-user-row .profile-action-btn { flex: 0 0 auto; width: auto; min-height: 44px; margin: 0; padding: 7px 9px; font-size: 11px; touch-action: manipulation; }
 .social-empty { margin: 0; padding: 8px 2px; color: #988ba6; font-size: 12px; }
 .social-catalog-more { width: 100%; margin-top: 6px; }
 .social-chat { display: flex; flex-direction: column; overflow: hidden; }
@@ -3228,6 +3322,10 @@ html { height: 100%; }
     .social-chat { min-height: 480px; }
     .profile-sidebar { flex-direction: column; }
     .profile-sidebar-btn { width: 100%; }
+    .social-mobile-tabs { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .social-layout:not(.is-chat-open)[data-mobile-view="friends"] .social-right-panel { display: none; }
+    .social-layout:not(.is-chat-open)[data-mobile-view="search"] .social-sidebar { display: none; }
+    body.social-chat-open .social-mobile-tabs { display: none; }
     body.social-chat-open { overflow: hidden; }
     .social-layout.is-chat-open {
         position: fixed;

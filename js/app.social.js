@@ -292,6 +292,16 @@
         document.body.classList.toggle('social-chat-open', !!isOpen);
     }
 
+    function setMobileSocialView(view) {
+        if (view !== 'friends' && view !== 'search') return;
+        element('friends-content').dataset.mobileView = view;
+        document.querySelectorAll('.social-mobile-tab').forEach(function (button) {
+            var isActive = button.dataset.socialMobileView === view;
+            button.classList.toggle('active', isActive);
+            button.setAttribute('aria-pressed', String(isActive));
+        });
+    }
+
     async function refreshOverview() {
         var result = await supabase().rpc('get_social_overview');
         if (result.error) throw result.error;
@@ -762,11 +772,11 @@
             return;
         }
         openProfileSection('friends');
+        setMobileSocialView('friends');
         element('friends-content').style.display = 'grid';
         setMessage('social-error', '');
         try {
             await refreshOverview();
-            await searchUsers('', false);
             updateSharePreview();
         } catch (error) {
             reportError(error, 'загрузить друзей');
@@ -1070,6 +1080,11 @@
         element('social-image-lightbox-close').addEventListener('click', closeImageLightbox);
         element('social-image-lightbox').addEventListener('click', function (event) {
             if (event.target === element('social-image-lightbox')) closeImageLightbox();
+        });
+        element('social-mobile-tabs').addEventListener('click', function (event) {
+            var button = event.target.closest('[data-social-mobile-view]');
+            if (!button) return;
+            setMobileSocialView(button.dataset.socialMobileView);
         });
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && element('social-image-lightbox').style.display !== 'none') {
