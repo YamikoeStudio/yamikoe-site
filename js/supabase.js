@@ -5,7 +5,7 @@
     var SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_tAvRNnIzx32a0gitPrH3rg_94n-spTC';
     var AUTH_CALLBACK_URL = 'yamikoe://auth/callback';
     var AVATAR_BUCKET = 'avatars';
-    var PROFILE_FIELDS = 'id, username, yamikoe_coins, premium_until, accent_color, avatar_url, banner_url, bio, equipped_badge, created_at, updated_at';
+    var PROFILE_FIELDS = 'id, username, yamikoe_coins, premium_until, accent_color, avatar_url, banner_url, bio, equipped_badge, equipped_avatar_frame, equipped_banner, equipped_badges, equipped_effect, created_at, updated_at';
     var client = null;
     var currentUser = null;
     var currentProfile = null;
@@ -141,11 +141,46 @@
             });
             authSubscription = subscriptionResult.data.subscription;
         }
-        initializationPromise = supabaseClient.auth.getSession()
-            .then(function (result) {
-                if (result.error) throw result.error;
-                return syncSession(result.data.session);
-            })
+        initializationPromise = (async function () {
+            var url = new URL(window.location.href);
+            var code = url.searchParams.get('code');
+            var hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+            var accessToken = url.searchParams.get('access_token') || hashParams.get('access_token');
+            var refreshToken = url.searchParams.get('refresh_token') || hashParams.get('refresh_token');
+            var tokenHash = url.searchParams.get('token_hash');
+            var type = url.searchParams.get('type');
+            var authError = url.searchParams.get('error_description') || url.searchParams.get('error');
+            var authParamsPresent = !!(code || accessToken || refreshToken || tokenHash ||
+                Array.from(hashParams.keys()).length);
+
+            if (authError) throw new Error(authError);
+            if (code) {
+                var codeResult = await supabaseClient.auth.exchangeCodeForSession(code);
+                if (codeResult.error) throw codeResult.error;
+            } else if (accessToken && refreshToken) {
+                var sessionResult = await supabaseClient.auth.setSession({
+                    access_token: accessToken,
+                    refresh_token: refreshToken
+                });
+                if (sessionResult.error) throw sessionResult.error;
+            } else if (tokenHash && ['signup', 'email', 'magiclink'].includes(type)) {
+                var otpResult = await supabaseClient.auth.verifyOtp({ token_hash: tokenHash, type: type });
+                if (otpResult.error) throw otpResult.error;
+            }
+            if (authParamsPresent) {
+                ['code', 'token_hash', 'type', 'access_token', 'refresh_token', 'expires_at',
+                    'expires_in', 'token_type', 'error', 'error_code', 'error_description'].forEach(function (key) {
+                    url.searchParams.delete(key);
+                });
+                var nextHash = url.hash && !url.hash.match(/^#(access_token|refresh_token|error|error_code|error_description)=/i)
+                    ? url.hash
+                    : '';
+                window.history.replaceState({}, document.title, url.pathname + (url.search ? url.search : '') + nextHash);
+            }
+            var sessionResult = await supabaseClient.auth.getSession();
+            if (sessionResult.error) throw sessionResult.error;
+            return syncSession(sessionResult.data.session);
+        })()
             .catch(function (error) {
                 initializationPromise = null;
                 throw error;
