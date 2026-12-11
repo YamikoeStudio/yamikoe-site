@@ -68,11 +68,21 @@
             isVideo: !!videoUrl || isVideoUrl(url) || mediaType.indexOf('video') === 0
         };
     }
+    // Рамки рисуются крупнее аватара и обрамляют его снаружи; размер задаётся полем layer_scale в каталоге косметики.
+    function layerScale(item, category) {
+        if (category !== 'frame' && category !== 'effect') return 0;
+        var value = Number(item && (item.layer_scale || item.frame_scale));
+        if (Number.isFinite(value) && value >= 1 && value <= 3) return value;
+        return category === 'frame' ? 1.3 : 0;
+    }
+
     function createCosmeticMedia(itemId, category, className) {
         var cosmetic = cosmeticMedia(itemId, category);
         if (!cosmetic.url) return null;
         var media = document.createElement(cosmetic.isVideo ? 'video' : 'img');
         media.className = className;
+        var scale = layerScale(getCosmeticItem(itemId), category);
+        if (scale) media.style.setProperty('--layer-scale', String(scale));
         media.alt = '';
         media.referrerPolicy = 'no-referrer';
         if (cosmetic.isVideo) {
